@@ -1,0 +1,181 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#dceeff">
+<title>Track Money</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f7fc;color:#26364a;font-family:Arial,sans-serif;padding:20px}
+.container{max-width:650px;margin:auto}
+header{text-align:center;padding:20px}
+.logo{font-size:55px}
+h1{margin:8px 0;color:#365b85}
+header p{color:#8294a8}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:white;padding:18px;border-radius:18px;box-shadow:0 4px 15px #dce6f0}
+.card small{color:#8294a8}
+.card strong{display:block;font-size:20px;margin-top:10px;overflow-wrap:anywhere}
+.balance{grid-column:span 2;background:#dceeff}
+.balance strong{font-size:27px;color:#315d8c}
+section{background:white;padding:20px;border-radius:18px;margin-top:18px;box-shadow:0 4px 15px #dce6f0}
+h2{font-size:18px;margin:0 0 16px}
+label{display:block;font-size:13px;color:#718399;margin:12px 0 6px}
+input,select{width:100%;padding:13px;border:1px solid #dce5ee;border-radius:10px;font-size:15px;background:white}
+.tabs{display:flex;gap:8px}
+.tabs button{flex:1;padding:12px;border:0;border-radius:10px;background:#edf2f7;color:#52657b}
+.tabs button.active{background:#dceeff;color:#315d8c;font-weight:bold}
+.save{width:100%;padding:14px;border:0;border-radius:12px;background:#5489c2;color:white;font-size:16px;font-weight:bold;margin-top:18px}
+.item{padding:13px 0;border-bottom:1px solid #edf1f5;display:flex;justify-content:space-between;gap:10px}
+.item small{display:block;color:#8a9bad;margin-top:5px}
+.income{color:#269b70}
+.expense{color:#e16e76}
+.delete{border:0;background:#fff0f0;color:#d66;padding:6px 9px;border-radius:8px}
+.empty{text-align:center;color:#9aabba;padding:20px}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<div class="logo">🐹</div>
+<h1>Track Money</h1>
+<p>Catat keuangan, atur masa depan ✨</p>
+</header>
+
+<div class="cards">
+<div class="card balance">
+<small>Total Saldo</small>
+<strong id="saldo">Rp0</strong>
+</div>
+<div class="card">
+<small>↑ Pemasukan</small>
+<strong class="income" id="totalMasuk">Rp0</strong>
+</div>
+<div class="card">
+<small>↓ Pengeluaran</small>
+<strong class="expense" id="totalKeluar">Rp0</strong>
+</div>
+</div>
+
+<section>
+<h2>Tambah Transaksi</h2>
+<div class="tabs">
+<button id="btnMasuk" class="active" onclick="ubahJenis('masuk')">Pemasukan</button>
+<button id="btnKeluar" onclick="ubahJenis('keluar')">Pengeluaran</button>
+</div>
+<label>Tanggal</label>
+<input type="date" id="tanggal">
+<label>Kategori</label>
+<select id="kategori">
+<option>Jajan</option>
+<option>Cicilan</option>
+<option>Investasi</option>
+<option>Ongkos Suami</option>
+<option>Ongkos Istri</option>
+<option>Belanja Bulanan</option>
+<option>Gaji Suami</option>
+<option>Gaji Istri</option>
+<option>Belanja Online</option>
+<option>Paket Data, Listrik, Wifi</option>
+<option>Hiburan</option>
+</select>
+<label>Keterangan</label>
+<input id="keterangan" placeholder="Contoh: Belanja kebutuhan rumah">
+<label>Nominal (Rp)</label>
+<input type="number" id="nominal" min="1" placeholder="Masukkan nominal">
+<button class="save" onclick="simpan()">Simpan Transaksi</button>
+</section>
+
+<section>
+<h2>Riwayat Transaksi</h2>
+<div id="riwayat"><div class="empty">Belum ada transaksi</div></div>
+</section>
+</div>
+
+<script>
+let jenis='masuk';
+let transaksi=JSON.parse(localStorage.getItem('trackMoney')||'[]');
+
+document.getElementById('tanggal').value=new Date().toISOString().slice(0,10);
+
+function rupiah(n){
+ return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
+}
+
+function ubahJenis(j){
+ jenis=j;
+ document.getElementById('btnMasuk').classList.toggle('active',j==='masuk');
+ document.getElementById('btnKeluar').classList.toggle('active',j==='keluar');
+}
+
+function simpan(){
+ const nominal=Number(document.getElementById('nominal').value);
+ const tanggal=document.getElementById('tanggal').value;
+ const kategori=document.getElementById('kategori').value;
+ const keterangan=document.getElementById('keterangan').value.trim();
+
+ if(!tanggal||!nominal||nominal<=0){
+  alert('Isi tanggal dan nominal dengan benar.');
+  return;
+ }
+
+ transaksi.unshift({
+  id:Date.now(),tanggal,kategori,keterangan,nominal,jenis
+ });
+
+ localStorage.setItem('trackMoney',JSON.stringify(transaksi));
+ document.getElementById('nominal').value='';
+ document.getElementById('keterangan').value='';
+ tampilkan();
+}
+
+function hapus(id){
+ if(!confirm('Hapus transaksi ini?'))return;
+ transaksi=transaksi.filter(t=>t.id!==id);
+ localStorage.setItem('trackMoney',JSON.stringify(transaksi));
+ tampilkan();
+}
+
+function tampilkan(){
+ let masuk=0,keluar=0;
+ transaksi.forEach(t=>{
+  if(t.jenis==='masuk')masuk+=t.nominal;
+  else keluar+=t.nominal;
+ });
+
+ document.getElementById('saldo').textContent=rupiah(masuk-keluar);
+ document.getElementById('totalMasuk').textContent=rupiah(masuk);
+ document.getElementById('totalKeluar').textContent=rupiah(keluar);
+
+ const area=document.getElementById('riwayat');
+ if(!transaksi.length){
+  area.innerHTML='<div class="empty">Belum ada transaksi</div>';
+  return;
+ }
+
+ area.innerHTML=transaksi.map(t=>`
+ <div class="item">
+  <div>
+   <b>${aman(t.kategori)}</b>
+   <small>${aman(t.tanggal)} · ${aman(t.keterangan)}</small>
+  </div>
+  <div style="text-align:right">
+   <b class="${t.jenis==='masuk'?'income':'expense'}">
+   ${t.jenis==='masuk'?'+':'-'}${rupiah(t.nominal)}
+   </b><br>
+   <button class="delete" onclick="hapus(${t.id})">Hapus</button>
+  </div>
+ </div>`).join('');
+}
+
+function aman(s){
+ return String(s||'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ })[c]);
+}
+tampilkan();
+</script>
+</body>
+</html>
