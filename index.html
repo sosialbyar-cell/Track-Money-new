@@ -2,180 +2,676 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#dceeff">
-<title>Track Money</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f2f7fc;color:#26364a;font-family:Arial,sans-serif;padding:20px}
-.container{max-width:650px;margin:auto}
-header{text-align:center;padding:20px}
-.logo{font-size:55px}
-h1{margin:8px 0;color:#365b85}
-header p{color:#8294a8}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.card{background:white;padding:18px;border-radius:18px;box-shadow:0 4px 15px #dce6f0}
-.card small{color:#8294a8}
-.card strong{display:block;font-size:20px;margin-top:10px;overflow-wrap:anywhere}
-.balance{grid-column:span 2;background:#dceeff}
-.balance strong{font-size:27px;color:#315d8c}
-section{background:white;padding:20px;border-radius:18px;margin-top:18px;box-shadow:0 4px 15px #dce6f0}
-h2{font-size:18px;margin:0 0 16px}
-label{display:block;font-size:13px;color:#718399;margin:12px 0 6px}
-input,select{width:100%;padding:13px;border:1px solid #dce5ee;border-radius:10px;font-size:15px;background:white}
-.tabs{display:flex;gap:8px}
-.tabs button{flex:1;padding:12px;border:0;border-radius:10px;background:#edf2f7;color:#52657b}
-.tabs button.active{background:#dceeff;color:#315d8c;font-weight:bold}
-.save{width:100%;padding:14px;border:0;border-radius:12px;background:#5489c2;color:white;font-size:16px;font-weight:bold;margin-top:18px}
-.item{padding:13px 0;border-bottom:1px solid #edf1f5;display:flex;justify-content:space-between;gap:10px}
-.item small{display:block;color:#8a9bad;margin-top:5px}
-.income{color:#269b70}
-.expense{color:#e16e76}
-.delete{border:0;background:#fff0f0;color:#d66;padding:6px 9px;border-radius:8px}
-.empty{text-align:center;color:#9aabba;padding:20px}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#dceeff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Track Money">
+
+  <link rel="icon" type="image/png"
+    href="https://drive.google.com/uc?export=view&id=1V8-pE8iDk1dCPXbwi5LxjrcCGflvj3JC">
+
+  <link rel="apple-touch-icon"
+    href="https://drive.google.com/uc?export=view&id=1V8-pE8iDk1dCPXbwi5LxjrcCGflvj3JC">
+
+  <title>Track Money</title>
+
+  <style>
+    :root {
+      --blue:#dceeff;
+      --dark:#385b78;
+      --text:#40566a;
+      --muted:#8a9bab;
+      --shadow:0 8px 25px rgba(78,125,160,.10);
+    }
+
+    * { box-sizing:border-box; }
+
+    body {
+      margin:0;
+      font-family:Arial,sans-serif;
+      color:var(--text);
+      background:#f5faff;
+    }
+
+    .container {
+      width:min(100%,850px);
+      margin:auto;
+      padding:22px 16px 50px;
+    }
+
+    header {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:22px;
+    }
+
+    .brand h1 {
+      margin:0;
+      font-size:25px;
+      color:var(--dark);
+    }
+
+    .brand p {
+      margin:5px 0 0;
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    .avatar {
+      width:55px;
+      height:55px;
+      background:var(--blue);
+      border-radius:18px;
+      display:grid;
+      place-items:center;
+      font-size:34px;
+    }
+
+    .hero {
+      background:linear-gradient(130deg,#dceeff,#c9e5ff);
+      border-radius:25px;
+      padding:22px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      box-shadow:var(--shadow);
+      margin-bottom:18px;
+    }
+
+    .hero small {
+      color:#66839c;
+      font-weight:bold;
+    }
+
+    .hero h2 {
+      color:#345775;
+      margin:10px 0 5px;
+      font-size:27px;
+    }
+
+    .hero p {
+      margin:0;
+      font-size:12px;
+      color:#66839c;
+    }
+
+    .capy {
+      font-size:76px;
+      filter:drop-shadow(0 5px 4px #a5c8e2);
+    }
+
+    .cards {
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:11px;
+      margin-bottom:20px;
+    }
+
+    .card {
+      background:white;
+      border-radius:19px;
+      padding:16px 12px;
+      box-shadow:var(--shadow);
+      min-width:0;
+    }
+
+    .card .symbol {
+      font-size:22px;
+      margin-bottom:10px;
+    }
+
+    .card small {
+      color:var(--muted);
+      font-size:11px;
+    }
+
+    .card strong {
+      display:block;
+      margin-top:7px;
+      font-size:14px;
+      overflow-wrap:anywhere;
+    }
+
+    .income { background:#e8f7ee; }
+    .expense { background:#fff0f1; }
+    .balance { background:#fff5df; }
+
+    .panel {
+      background:white;
+      border-radius:22px;
+      padding:20px;
+      margin-bottom:18px;
+      box-shadow:var(--shadow);
+    }
+
+    .panel h3 {
+      margin:0 0 17px;
+      font-size:17px;
+      color:var(--dark);
+    }
+
+    label {
+      display:block;
+      font-size:12px;
+      font-weight:bold;
+      margin:13px 0 7px;
+      color:#6c8092;
+    }
+
+    input,select {
+      width:100%;
+      padding:13px;
+      border:1px solid #e1edf6;
+      background:#f8fbff;
+      border-radius:12px;
+      font-size:14px;
+      color:var(--text);
+      outline:none;
+    }
+
+    input:focus,select:focus {
+      border-color:#9bcaf0;
+    }
+
+    .type-buttons {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+      margin-bottom:12px;
+    }
+
+    .type-btn {
+      border:0;
+      padding:13px;
+      border-radius:12px;
+      font-weight:bold;
+      background:#f0f5fa;
+      color:var(--text);
+      cursor:pointer;
+    }
+
+    .type-btn.active.in {
+      background:#dff4e7;
+      color:#34754d;
+    }
+
+    .type-btn.active.out {
+      background:#ffe3e9;
+      color:#a84f65;
+    }
+
+    .submit {
+      width:100%;
+      margin-top:20px;
+      padding:15px;
+      border:0;
+      border-radius:14px;
+      background:#a9d4f6;
+      color:#345775;
+      font-weight:bold;
+      font-size:15px;
+      cursor:pointer;
+    }
+
+    button:disabled {
+      opacity:.6;
+      cursor:wait;
+    }
+
+    .table-wrap { overflow-x:auto; }
+
+    table {
+      border-collapse:collapse;
+      width:100%;
+      min-width:540px;
+      font-size:12px;
+    }
+
+    th {
+      background:#edf6ff;
+      color:#64819b;
+      text-align:left;
+      padding:12px 9px;
+    }
+
+    td {
+      padding:12px 9px;
+      border-bottom:1px solid #edf2f6;
+    }
+
+    .plus { color:#32965a;font-weight:bold; }
+    .minus { color:#d65c70;font-weight:bold; }
+
+    .delete {
+      border:0;
+      background:#fff0f1;
+      color:#c65b6b;
+      padding:7px 10px;
+      border-radius:8px;
+      cursor:pointer;
+    }
+
+    .empty {
+      text-align:center;
+      padding:25px;
+      color:var(--muted);
+    }
+
+    .sheet-link {
+      display:block;
+      text-align:center;
+      padding:14px;
+      background:#e9f4ff;
+      border-radius:13px;
+      color:#416d91;
+      text-decoration:none;
+      font-size:13px;
+      font-weight:bold;
+      margin-top:15px;
+    }
+
+    #status {
+      font-size:12px;
+      margin-top:12px;
+      text-align:center;
+      min-height:16px;
+    }
+
+    @media(max-width:500px) {
+      .container { padding:18px 12px 35px; }
+      .hero { padding:18px; }
+      .hero h2 { font-size:22px; }
+      .capy { font-size:62px; }
+      .cards { gap:7px; }
+      .card { padding:13px 9px; }
+      .card strong { font-size:12px; }
+      .panel { padding:16px; }
+    }
+  </style>
 </head>
+
 <body>
 <div class="container">
-<header>
-<div class="logo">🐹</div>
-<h1>Track Money</h1>
-<p>Catat keuangan, atur masa depan ✨</p>
-</header>
 
-<div class="cards">
-<div class="card balance">
-<small>Total Saldo</small>
-<strong id="saldo">Rp0</strong>
-</div>
-<div class="card">
-<small>↑ Pemasukan</small>
-<strong class="income" id="totalMasuk">Rp0</strong>
-</div>
-<div class="card">
-<small>↓ Pengeluaran</small>
-<strong class="expense" id="totalKeluar">Rp0</strong>
-</div>
-</div>
+  <header>
+    <div class="brand">
+      <h1>Track Money ✨</h1>
+      <p>Catatan keuangan harianmu</p>
+    </div>
+    <div class="avatar">🐹</div>
+  </header>
 
-<section>
-<h2>Tambah Transaksi</h2>
-<div class="tabs">
-<button id="btnMasuk" class="active" onclick="ubahJenis('masuk')">Pemasukan</button>
-<button id="btnKeluar" onclick="ubahJenis('keluar')">Pengeluaran</button>
-</div>
-<label>Tanggal</label>
-<input type="date" id="tanggal">
-<label>Kategori</label>
-<select id="kategori">
-<option>Jajan</option>
-<option>Cicilan</option>
-<option>Investasi</option>
-<option>Ongkos Suami</option>
-<option>Ongkos Istri</option>
-<option>Belanja Bulanan</option>
-<option>Gaji Suami</option>
-<option>Gaji Istri</option>
-<option>Belanja Online</option>
-<option>Paket Data, Listrik, Wifi</option>
-<option>Hiburan</option>
-</select>
-<label>Keterangan</label>
-<input id="keterangan" placeholder="Contoh: Belanja kebutuhan rumah">
-<label>Nominal (Rp)</label>
-<input type="number" id="nominal" min="1" placeholder="Masukkan nominal">
-<button class="save" onclick="simpan()">Simpan Transaksi</button>
-</section>
+  <section class="hero">
+    <div>
+      <small>SALDO KESELURUHAN</small>
+      <h2 id="saldo">Rp 0</h2>
+      <p id="bulan"></p>
+    </div>
+    <div class="capy">🐹</div>
+  </section>
 
-<section>
-<h2>Riwayat Transaksi</h2>
-<div id="riwayat"><div class="empty">Belum ada transaksi</div></div>
-</section>
+  <section class="cards">
+    <div class="card income">
+      <div class="symbol">💰</div>
+      <small>Pemasukan</small>
+      <strong id="pemasukan">Rp 0</strong>
+    </div>
+
+    <div class="card expense">
+      <div class="symbol">🛍️</div>
+      <small>Pengeluaran</small>
+      <strong id="pengeluaran">Rp 0</strong>
+    </div>
+
+    <div class="card balance">
+      <div class="symbol">🌷</div>
+      <small>Saldo</small>
+      <strong id="saldoKartu">Rp 0</strong>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h3>📝 Tambah Transaksi</h3>
+
+    <div class="type-buttons">
+      <button type="button" class="type-btn active in"
+        id="btnIn" onclick="pilihTipe('masuk')">
+        ＋ Pemasukan
+      </button>
+
+      <button type="button" class="type-btn"
+        id="btnOut" onclick="pilihTipe('keluar')">
+        － Pengeluaran
+      </button>
+    </div>
+
+    <form id="formTransaksi">
+      <label>Tanggal</label>
+      <input type="date" id="tanggal" required>
+
+      <label>Kategori</label>
+      <select id="kategori" required></select>
+
+      <label>Keterangan</label>
+      <input type="text" id="keterangan"
+        placeholder="Contoh: Penjualan produk">
+
+      <label>Nominal (Rp)</label>
+      <input type="number" id="nominal"
+        min="1" placeholder="Masukkan nominal" required>
+
+      <button class="submit" id="btnSimpan" type="submit">
+        Simpan Transaksi
+      </button>
+
+      <div id="status"></div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h3>📖 Riwayat Transaksi</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Kategori</th>
+            <th>Keterangan</th>
+            <th>Nominal</th>
+            <th>Saldo</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+
+        <tbody id="daftarTransaksi">
+          <tr>
+            <td colspan="6" class="empty">Memuat data...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <a class="sheet-link"
+      href="https://docs.google.com/spreadsheets/d/1ut3zkGUCg35NXfaz1dK4baRoYbLoOaU9HD5BhWPk31s/edit"
+      target="_blank">
+      📊 Buka Google Spreadsheet
+    </a>
+  </section>
+
 </div>
 
 <script>
-let jenis='masuk';
-let transaksi=JSON.parse(localStorage.getItem('trackMoney')||'[]');
+  // URL API Apps Script yang sudah digunakan
+  const API_URL =
+    'https://script.google.com/macros/s/AKfycby30lnxhREorpQaqntmIquwA67TP0WED0TcmZcPFz-OJu30dxc3K37wudqst5Zs0mIT/exec';
 
-document.getElementById('tanggal').value=new Date().toISOString().slice(0,10);
+  let tipe = 'masuk';
+  let transaksi = [];
+  let nomorCallback = 0;
 
-function rupiah(n){
- return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
-}
+  const kategoriSemua = [
+    'Jajan',
+    'Cicilan',
+    'Investasi',
+    'Ongkos Suami',
+    'Ongkos Istri',
+    'Belanja Bulanan',
+    'Gaji Suami',
+    'Gaji Istri',
+    'Belanja Online',
+    'Paket Data, Listrik, Wifi',
+    'Hiburan'
+  ];
 
-function ubahJenis(j){
- jenis=j;
- document.getElementById('btnMasuk').classList.toggle('active',j==='masuk');
- document.getElementById('btnKeluar').classList.toggle('active',j==='keluar');
-}
+  const rupiah = angka =>
+    'Rp ' + Number(angka || 0).toLocaleString('id-ID');
 
-function simpan(){
- const nominal=Number(document.getElementById('nominal').value);
- const tanggal=document.getElementById('tanggal').value;
- const kategori=document.getElementById('kategori').value;
- const keterangan=document.getElementById('keterangan').value.trim();
+  function jsonp(params) {
+    return new Promise((resolve, reject) => {
+      const callbackName =
+        'trackMoneyCallback' + Date.now() + (++nomorCallback);
 
- if(!tanggal||!nominal||nominal<=0){
-  alert('Isi tanggal dan nominal dengan benar.');
-  return;
- }
+      const script = document.createElement('script');
+      const query = new URLSearchParams({
+        ...params,
+        callback: callbackName
+      });
 
- transaksi.unshift({
-  id:Date.now(),tanggal,kategori,keterangan,nominal,jenis
- });
+      const timeout = setTimeout(() => {
+        cleanup();
+        reject(new Error('Koneksi ke Apps Script timeout.'));
+      }, 20000);
 
- localStorage.setItem('trackMoney',JSON.stringify(transaksi));
- document.getElementById('nominal').value='';
- document.getElementById('keterangan').value='';
- tampilkan();
-}
+      function cleanup() {
+        clearTimeout(timeout);
+        delete window[callbackName];
+        script.remove();
+      }
 
-function hapus(id){
- if(!confirm('Hapus transaksi ini?'))return;
- transaksi=transaksi.filter(t=>t.id!==id);
- localStorage.setItem('trackMoney',JSON.stringify(transaksi));
- tampilkan();
-}
+      window[callbackName] = function(data) {
+        cleanup();
+        resolve(data);
+      };
 
-function tampilkan(){
- let masuk=0,keluar=0;
- transaksi.forEach(t=>{
-  if(t.jenis==='masuk')masuk+=t.nominal;
-  else keluar+=t.nominal;
- });
+      script.onerror = function() {
+        cleanup();
+        reject(new Error('Tidak dapat menghubungi Apps Script.'));
+      };
 
- document.getElementById('saldo').textContent=rupiah(masuk-keluar);
- document.getElementById('totalMasuk').textContent=rupiah(masuk);
- document.getElementById('totalKeluar').textContent=rupiah(keluar);
+      script.src = API_URL + '?' + query.toString();
+      document.body.appendChild(script);
+    });
+  }
 
- const area=document.getElementById('riwayat');
- if(!transaksi.length){
-  area.innerHTML='<div class="empty">Belum ada transaksi</div>';
-  return;
- }
+  function isiKategori() {
+    const select = document.getElementById('kategori');
 
- area.innerHTML=transaksi.map(t=>`
- <div class="item">
-  <div>
-   <b>${aman(t.kategori)}</b>
-   <small>${aman(t.tanggal)} · ${aman(t.keterangan)}</small>
-  </div>
-  <div style="text-align:right">
-   <b class="${t.jenis==='masuk'?'income':'expense'}">
-   ${t.jenis==='masuk'?'+':'-'}${rupiah(t.nominal)}
-   </b><br>
-   <button class="delete" onclick="hapus(${t.id})">Hapus</button>
-  </div>
- </div>`).join('');
-}
+    select.innerHTML =
+      '<option value="">Pilih Kategori</option>' +
+      kategoriSemua.map(x =>
+        `<option value="${aman(x)}">${aman(x)}</option>`
+      ).join('');
+  }
 
-function aman(s){
- return String(s||'').replace(/[&<>"']/g,c=>({
- '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
- })[c]);
-}
-tampilkan();
+  function pilihTipe(value) {
+    tipe = value;
+
+    document.getElementById('btnIn').className =
+      'type-btn' + (value === 'masuk' ? ' active in' : '');
+
+    document.getElementById('btnOut').className =
+      'type-btn' + (value === 'keluar' ? ' active out' : '');
+
+    isiKategori();
+  }
+
+  function tampilStatus(pesan, error = false) {
+    const el = document.getElementById('status');
+    el.textContent = pesan;
+    el.style.color = error ? '#d65c70' : '#43875d';
+  }
+
+  function aman(teks) {
+    return String(teks || '').replace(/[&<>"']/g, c => ({
+      '&':'&amp;',
+      '<':'&lt;',
+      '>':'&gt;',
+      '"':'&quot;',
+      "'":'&#39;'
+    }[c]));
+  }
+
+  async function muatData() {
+    tampilStatus('Menghubungkan ke spreadsheet...');
+
+    try {
+      const data = await jsonp({ action: 'get' });
+
+      if (!Array.isArray(data)) {
+        throw new Error(data.message || 'Data transaksi tidak valid.');
+      }
+
+      transaksi = data;
+      tampilkanTransaksi();
+      tampilStatus('');
+
+    } catch (err) {
+      tampilStatus('Gagal memuat data: ' + err.message, true);
+
+      document.getElementById('daftarTransaksi').innerHTML =
+        '<tr><td colspan="6" class="empty">Gagal memuat data.</td></tr>';
+    }
+  }
+
+  function tampilkanTransaksi() {
+    let masuk = 0;
+    let keluar = 0;
+
+    transaksi.forEach(t => {
+      masuk += Number(t.pemasukan || 0);
+      keluar += Number(t.pengeluaran || 0);
+    });
+
+    const saldo = masuk - keluar;
+
+    document.getElementById('pemasukan').textContent = rupiah(masuk);
+    document.getElementById('pengeluaran').textContent = rupiah(keluar);
+    document.getElementById('saldo').textContent = rupiah(saldo);
+    document.getElementById('saldoKartu').textContent = rupiah(saldo);
+
+    document.getElementById('bulan').textContent =
+      new Date().toLocaleDateString('id-ID', {
+        month:'long',
+        year:'numeric'
+      });
+
+    const tbody = document.getElementById('daftarTransaksi');
+
+    if (!transaksi.length) {
+      tbody.innerHTML =
+        '<tr><td colspan="6" class="empty">Belum ada transaksi 🌷</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = transaksi.map(t => {
+      const nilai = Number(t.pemasukan || 0) ||
+                    Number(t.pengeluaran || 0);
+
+      const positif = Number(t.pemasukan || 0) > 0;
+
+      return `
+        <tr>
+          <td>${aman(t.tanggal)}</td>
+          <td>${aman(t.kategori)}</td>
+          <td>${aman(t.keterangan)}</td>
+          <td class="${positif ? 'plus' : 'minus'}">
+            ${positif ? '+' : '-'}${rupiah(nilai)}
+          </td>
+          <td>${rupiah(t.saldo)}</td>
+          <td>
+            <button class="delete"
+              onclick="hapus(${Number(t.id)})">Hapus</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  document.getElementById('formTransaksi')
+    .addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      const tombol = document.getElementById('btnSimpan');
+      const nominal = Number(
+        document.getElementById('nominal').value
+      );
+
+      if (!nominal || nominal <= 0) {
+        tampilStatus('Masukkan nominal yang benar.', true);
+        return;
+      }
+
+      const data = {
+        action: 'save',
+        tanggal: document.getElementById('tanggal').value,
+        kategori: document.getElementById('kategori').value,
+        keterangan: document.getElementById('keterangan').value,
+        pemasukan: tipe === 'masuk' ? nominal : 0,
+        pengeluaran: tipe === 'keluar' ? nominal : 0
+      };
+
+      if (!data.kategori) {
+        tampilStatus('Pilih kategori terlebih dahulu.', true);
+        return;
+      }
+
+      tombol.disabled = true;
+      tombol.textContent = 'Menyimpan...';
+      tampilStatus('Sedang menyimpan transaksi...');
+
+      try {
+        const hasil = await jsonp(data);
+
+        if (!hasil || hasil.success !== true) {
+          throw new Error(
+            hasil && hasil.message
+              ? hasil.message
+              : 'Transaksi gagal disimpan.'
+          );
+        }
+
+        document.getElementById('formTransaksi').reset();
+        document.getElementById('tanggal').value =
+          new Date().toLocaleDateString('en-CA');
+
+        tampilStatus('Transaksi berhasil disimpan! 🌷');
+        await muatData();
+
+      } catch (err) {
+        tampilStatus('Gagal menyimpan: ' + err.message, true);
+
+      } finally {
+        tombol.disabled = false;
+        tombol.textContent = 'Simpan Transaksi';
+      }
+    });
+
+  async function hapus(id) {
+    if (!confirm('Yakin ingin menghapus transaksi ini?')) return;
+
+    tampilStatus('Menghapus transaksi...');
+
+    try {
+      const hasil = await jsonp({
+        action: 'delete',
+        id: id
+      });
+
+      if (!hasil || hasil.success !== true) {
+        throw new Error(
+          hasil && hasil.message
+            ? hasil.message
+            : 'Transaksi gagal dihapus.'
+        );
+      }
+
+      tampilStatus('Transaksi berhasil dihapus.');
+      await muatData();
+
+    } catch (err) {
+      tampilStatus('Gagal menghapus: ' + err.message, true);
+    }
+  }
+
+  document.getElementById('tanggal').value =
+    new Date().toLocaleDateString('en-CA');
+
+  isiKategori();
+  muatData();
 </script>
 </body>
 </html>
