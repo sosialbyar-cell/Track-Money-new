@@ -405,13 +405,13 @@
 </div>
 
 <script>
-  // URL API Apps Script yang sudah digunakan
   const API_URL =
     'https://script.google.com/macros/s/AKfycby30lnxhREorpQaqntmIquwA67TP0WED0TcmZcPFz-OJu30dxc3K37wudqst5Zs0mIT/exec';
 
   let tipe = 'masuk';
   let transaksi = [];
   let nomorCallback = 0;
+  let sedangMemuat = false;
 
   const kategoriSemua = [
     'Jajan',
@@ -430,6 +430,16 @@
   const rupiah = angka =>
     'Rp ' + Number(angka || 0).toLocaleString('id-ID');
 
+  function buatURL(params) {
+    const query = new URLSearchParams({
+      ...params,
+      _t: String(Date.now())
+    });
+
+    return API_URL + '?' + query.toString();
+  }
+
+  // Jalur pembacaan data menggunakan JSONP.
   function jsonp(params) {
     return new Promise((resolve, reject) => {
       const callbackName =
@@ -438,15 +448,20 @@
       const script = document.createElement('script');
       const query = new URLSearchParams({
         ...params,
-        callback: callbackName
+        callback: callbackName,
+        _t: String(Date.now())
       });
+
+      let selesai = false;
 
       const timeout = setTimeout(() => {
         cleanup();
         reject(new Error('Koneksi ke Apps Script timeout.'));
-      }, 20000);
+      }, 25000);
 
       function cleanup() {
+        if (selesai) return;
+        selesai = true;
         clearTimeout(timeout);
         delete window[callbackName];
         script.remove();
@@ -457,6 +472,8 @@
         resolve(data);
       };
 
+      script.async = true;
+      script.charset = 'UTF-8';
       script.onerror = function() {
         cleanup();
         reject(new Error('Tidak dapat menghubungi Apps Script.'));
@@ -465,6 +482,35 @@
       script.src = API_URL + '?' + query.toString();
       document.body.appendChild(script);
     });
+  }
+
+  // Jalur pengiriman alternatif untuk Chrome iPhone.
+  async function kirimRequest(params) {
+    const url = buatURL(params);
+
+    try {
+      await fetch(url, {
+        method: 'GET',
+        mode: 'no-cors',
+        cache: 'no-store',
+        redirect: 'follow'
+      });
+
+      return true;
+    } catch (err) {
+      // Jika fetch gagal, coba jalur JSONP lama.
+      const hasil = await jsonp(params);
+
+      if (!hasil || hasil.success !== true) {
+        throw new Error(
+          hasil && hasil.message
+            ? hasil.message
+            : 'Permintaan gagal diproses Apps Script.'
+        );
+      }
+
+      return true;
+    }
   }
 
   function isiKategori() {
@@ -505,26 +551,65 @@
     }[c]));
   }
 
-  async function muatData() {
-    tampilStatus('Menghubungkan ke spreadsheet...');
+  const jeda = ms =>
+    new Promise(resolve => setTimeout(resolve, ms));
+
+  async function muatData(tampilkanPesan = true) {
+    if (sedangMemuat) return false;
+
+    sedangMemuat = true;
 
     try {
       const data = await jsonp({ action: 'get' });
 
       if (!Array.isArray(data)) {
-        throw new Error(data.message || 'Data transaksi tidak valid.');
+        throw new Error(
+          data && data.message
+            ? data.message
+            : 'Data transaksi tidak valid.'
+        );
       }
 
       transaksi = data;
       tampilkanTransaksi();
-      tampilStatus('');
+
+      if (tampilkanPesan) tampilStatus('');
+
+      return true;
 
     } catch (err) {
-      tampilStatus('Gagal memuat data: ' + err.message, true);
+      if (tampilkanPesan) {
+        tampilStatus('Gagal memuat data: ' + err.message, true);
+      }
 
-      document.getElementById('daftarTransaksi').innerHTML =
-        '<tr><td colspan="6" class="empty">Gagal memuat data.</td></tr>';
+      return false;
+
+    } finally {
+      sedangMemuat = false;
     }
+  }
+
+  async function tungguTransaksi(data) {
+    // Cek ulang spreadsheet sampai transaksi ditemukan.
+    for (let percobaan = 0; percobaan < 5; percobaan++) {
+      await jeda(1200);
+
+      const berhasilMuat = await muatData(false);
+
+      if (!berhasilMuat) continue;
+
+      const ditemukan = transaksi.some(t =>
+        String(t.tanggal) === String(data.tanggal) &&
+        String(t.kategori) === String(data.kategori) &&
+        String(t.keterangan || '') === String(data.keterangan || '') &&
+        Number(t.pemasukan || 0) === Number(data.pemasukan || 0) &&
+        Number(t.pengeluaran || 0) === Number(data.pengeluaran || 0)
+      );
+
+      if (ditemukan) return true;
+    }
+
+    return false;
   }
 
   function tampilkanTransaksi() {
@@ -609,27 +694,36 @@
         return;
       }
 
+      if (!data.tanggal) {
+        tampilStatus('Pilih tanggal terlebih dahulu.', true);
+        return;
+      }
+
       tombol.disabled = true;
       tombol.textContent = 'Menyimpan...';
       tampilStatus('Sedang menyimpan transaksi...');
 
       try {
-        const hasil = await jsonp(data);
+        await kirimRequest(data);
 
-        if (!hasil || hasil.success !== true) {
+        tampilStatus('Memastikan data tersimpan...');
+
+        const berhasil = await tungguTransaksi(data);
+
+        if (!berhasil) {
           throw new Error(
-            hasil && hasil.message
-              ? hasil.message
-              : 'Transaksi gagal disimpan.'
+            'Data belum terkonfirmasi di spreadsheet. Periksa spreadsheet sebelum mencoba menyimpan ulang.'
           );
         }
 
         document.getElementById('formTransaksi').reset();
+
         document.getElementById('tanggal').value =
-          new Date().toLocaleDateString('en-CA');
+          tanggalHariIni();
+
+        isiKategori();
 
         tampilStatus('Transaksi berhasil disimpan! 🌷');
-        await muatData();
 
       } catch (err) {
         tampilStatus('Gagal menyimpan: ' + err.message, true);
@@ -646,29 +740,47 @@
     tampilStatus('Menghapus transaksi...');
 
     try {
-      const hasil = await jsonp({
+      await kirimRequest({
         action: 'delete',
         id: id
       });
 
-      if (!hasil || hasil.success !== true) {
-        throw new Error(
-          hasil && hasil.message
-            ? hasil.message
-            : 'Transaksi gagal dihapus.'
-        );
+      let berhasil = false;
+
+      for (let i = 0; i < 5; i++) {
+        await jeda(1200);
+
+        const termuat = await muatData(false);
+
+        if (termuat && !transaksi.some(t =>
+          Number(t.id) === Number(id)
+        )) {
+          berhasil = true;
+          break;
+        }
+      }
+
+      if (!berhasil) {
+        throw new Error('Penghapusan belum terkonfirmasi.');
       }
 
       tampilStatus('Transaksi berhasil dihapus.');
-      await muatData();
 
     } catch (err) {
       tampilStatus('Gagal menghapus: ' + err.message, true);
     }
   }
 
-  document.getElementById('tanggal').value =
-    new Date().toLocaleDateString('en-CA');
+  function tanggalHariIni() {
+    const sekarang = new Date();
+    const lokal = new Date(
+      sekarang.getTime() - sekarang.getTimezoneOffset() * 60000
+    );
+
+    return lokal.toISOString().slice(0, 10);
+  }
+
+  document.getElementById('tanggal').value = tanggalHariIni();
 
   isiKategori();
   muatData();
