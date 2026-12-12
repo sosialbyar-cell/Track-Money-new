@@ -112,13 +112,18 @@ td {padding:12px 9px;border-bottom:1px solid #edf2f6}
 .empty {text-align:center;padding:25px;color:var(--muted)}
 #status {font-size:12px;margin-top:12px;text-align:center;min-height:16px}
 .account {
-  display:flex;align-items:center;gap:9px;
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
   font-size:12px;color:var(--muted);margin:0 0 18px;
 }
 .account img {width:34px;height:34px;border-radius:50%}
 .logout {
   margin-left:auto;border:0;background:#fff0f1;color:#c65b6b;
   padding:9px 12px;border-radius:10px;cursor:pointer;
+}
+.btn-spreadsheet {
+  border:0;background:#e8f7ee;color:#34754d;
+  padding:9px 12px;border-radius:10px;
+  cursor:pointer;white-space:nowrap;
 }
 .login-screen {
   position:fixed;inset:0;background:#f5faff;z-index:10;
@@ -142,6 +147,8 @@ td {padding:12px 9px;border-bottom:1px solid #edf2f6}
   .card {padding:13px 9px}
   .card strong {font-size:12px}
   .panel {padding:16px}
+  .account {gap:7px}
+  .btn-spreadsheet,.logout {padding:9px 10px}
 }
 </style>
 </head>
@@ -171,6 +178,9 @@ td {padding:12px 9px;border-bottom:1px solid #edf2f6}
   <div class="account hidden" id="accountInfo">
     <img id="userPhoto" alt="Foto akun">
     <span id="userEmail"></span>
+    <button class="btn-spreadsheet hidden" id="btnSpreadsheet">
+      📊 Buka Spreadsheet
+    </button>
     <button class="logout" id="btnLogout">Keluar</button>
   </div>
 
@@ -275,6 +285,9 @@ const firebaseConfig = {
   measurementId: "G-5EGGLVSRDQ"
 };
 
+const URL_SPREADSHEET =
+  "https://script.google.com/macros/s/AKfycbyhIpokIkaZDdLzfZgd4duEXqXIEw7EorKzo1IuSs8vKRhQSXME4sI6mLViFBNwATaj/exec";
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -284,6 +297,7 @@ let userAktif = null;
 let tipe = "masuk";
 let transaksi = [];
 let sedangMemuat = false;
+let spreadsheetUrl = "";
 
 const kategoriSemua = [
   "Jajan",
@@ -348,9 +362,164 @@ function transaksiRef() {
   return collection(db, "users", userAktif.uid, "transaksi");
 }
 
+// Memanggil Apps Script melalui JSONP agar tidak terhalang CORS.
+function panggilSpreadsheet(action, tambahan = {}) {
+  return new Promise((resolve, reject) => {
+    if (!userAktif || !userAktif.email) {
+      reject(new Error("Email akun Google tidak tersedia."));
+      return;
+    }
+
+    const namaCallback =
+      "tmCallback_" + Date.now() + "_" +
+      Math.random().toString(36).slice(2);
+
+    const script = document.createElement("script");
+    let selesai = false;
+
+    const bersihkan = () => {
+      clearTimeout(timer);
+      script.remove();
+      try {
+        delete window[namaCallback];
+      } catch (_) {
+        window[namaCallback] = undefined;
+      }
+    };
+
+    const timer = setTimeout(() => {
+      if (selesai) return;
+      selesai = true;
+      bersihkan();
+      reject(new Error(
+        "Waktu koneksi Spreadsheet habis. Periksa izin Google dan coba lagi."
+      ));
+    }, 30000);
+
+    window[namaCallback] = hasil => {
+      if (selesai) return;
+      selesai = true;
+      bersihkan();
+
+      if (!hasil || hasil.success !== true) {
+        reject(new Error(
+          hasil?.message || "Spreadsheet gagal memproses permintaan."
+        ));
+        return;
+      }
+
+      resolve(hasil);
+    };
+
+    const parameter = new URLSearchParams({
+      action,
+      email: userAktif.email,
+      callback: namaCallback
+    });
+
+    Object.entries(tambahan).forEach(([key, value]) => {
+      parameter.set(key, String(value));
+    });
+
+    script.onerror = () => {
+      if (selesai) return;
+      selesai = true;
+      bersihkan();
+      reject(new Error(
+        "Tidak dapat menghubungi Apps Script. Periksa URL dan izin Google."
+      ));
+    };
+
+    script.src = URL_SPREADSHEET + "?" + parameter.toString();
+    document.head.appendChild(script);
+  });
+}
+
+function waktuTransaksi(data) {
+  if (data.createdAt?.toDate) {
+    return data.createdAt.toDate().toISOString();
+  }
+
+  if (data.createdAt?.seconds) {
+    return new Date(data.createdAt.seconds * 1000).toISOString();
+  }
+
+  return new Date().toISOString();
+}
+
+async function simpanKeSpreadsheet(data) {
+  if (!spreadsheetUrl) {
+    throw new Error("Spreadsheet belum terhubung.");
+  }
+
+  const dataKirim = {
+    id: data.id,
+    tanggal: data.tanggal || "",
+    kategori: data.kategori || "",
+    keterangan: data.keterangan || "",
+    pemasukan: Number(data.pemasukan || 0),
+    pengeluaran: Number(data.pengeluaran || 0),
+    waktuDibuat: waktuTransaksi(data)
+  };
+
+  return panggilSpreadsheet("save", {
+    data: JSON.stringify(dataKirim)
+  });
+}
+
+async function hapusDariSpreadsheet(id) {
+  return panggilSpreadsheet("delete", {id});
+}
+
+async function hubungkanSpreadsheet() {
+  spreadsheetUrl = "";
+  $("btnSpreadsheet").classList.add("hidden");
+
+  tampilStatus("Menghubungkan Spreadsheet...");
+
+  try {
+    const hasil = await panggilSpreadsheet("init");
+
+    spreadsheetUrl = hasil.spreadsheetUrl;
+
+    if (!spreadsheetUrl) {
+      throw new Error("URL Spreadsheet tidak ditemukan.");
+    }
+
+    $("btnSpreadsheet").classList.remove("hidden");
+
+    // Salin transaksi lama dari Firebase ke Spreadsheet.
+    tampilStatus("Menyinkronkan transaksi lama...");
+
+    for (const item of transaksi) {
+      await simpanKeSpreadsheet(item);
+    }
+
+    tampilStatus("Spreadsheet berhasil terhubung dan disinkronkan.");
+  } catch (error) {
+    console.error("Spreadsheet:", error);
+    $("btnSpreadsheet").classList.add("hidden");
+    tampilStatus(
+      "Firebase aktif, tetapi Spreadsheet gagal terhubung: " +
+      error.message,
+      true
+    );
+  }
+}
+
+$("btnSpreadsheet").addEventListener("click", () => {
+  if (!spreadsheetUrl) {
+    tampilStatus("Spreadsheet belum terhubung.", true);
+    return;
+  }
+
+  window.open(spreadsheetUrl, "_blank", "noopener,noreferrer");
+});
+
 async function loginGoogle() {
   $("btnLogin").disabled = true;
   $("loginStatus").textContent = "Menghubungkan ke Google...";
+
   try {
     await signInWithPopup(auth, provider);
   } catch (error) {
@@ -371,19 +540,26 @@ $("btnLogout").addEventListener("click", async () => {
 
 onAuthStateChanged(auth, async user => {
   userAktif = user;
+  spreadsheetUrl = "";
 
   if (user) {
     $("loginScreen").classList.add("hidden");
     $("accountInfo").classList.remove("hidden");
-    $("userEmail").textContent = user.displayName || user.email || "";
+    $("userEmail").textContent = user.email || user.displayName || "";
     $("userPhoto").src = user.photoURL ||
       "https://www.gravatar.com/avatar/?d=mp";
+
+    $("btnSpreadsheet").classList.add("hidden");
+
     await muatData();
+    await hubungkanSpreadsheet();
   } else {
     $("loginScreen").classList.remove("hidden");
     $("accountInfo").classList.add("hidden");
+    $("btnSpreadsheet").classList.add("hidden");
     transaksi = [];
     tampilkanTransaksi();
+    tampilStatus("");
   }
 });
 
@@ -405,11 +581,11 @@ async function muatData() {
     transaksi.sort((a,b) => {
       const waktuA = a.createdAt?.seconds || 0;
       const waktuB = b.createdAt?.seconds || 0;
-      return waktuA - waktuB || String(a.tanggal).localeCompare(String(b.tanggal));
+      return waktuA - waktuB ||
+        String(a.tanggal).localeCompare(String(b.tanggal));
     });
 
     tampilkanTransaksi();
-    tampilStatus("");
   } catch (error) {
     console.error(error);
     tampilStatus("Gagal memuat data: " + error.message, true);
@@ -483,11 +659,32 @@ $("daftarTransaksi").addEventListener("click", async e => {
   tampilStatus("Menghapus transaksi...");
 
   try {
+    // Hapus dari Firebase terlebih dahulu.
     await deleteDoc(doc(
       db, "users", userAktif.uid, "transaksi", id
     ));
+
+    let pesan = "Transaksi berhasil dihapus.";
+
+    // Teruskan penghapusan ke Spreadsheet.
+    try {
+      if (spreadsheetUrl) {
+        await hapusDariSpreadsheet(id);
+      } else {
+        throw new Error("Spreadsheet belum terhubung.");
+      }
+    } catch (errorSheet) {
+      console.error("Gagal menghapus dari Spreadsheet:", errorSheet);
+      pesan =
+        "Terhapus dari aplikasi, tetapi gagal dihapus dari Spreadsheet. " +
+        "Coba sinkronkan kembali.";
+    }
+
     await muatData();
-    tampilStatus("Transaksi berhasil dihapus.");
+    tampilStatus(
+      pesan,
+      pesan.includes("tetapi gagal")
+    );
   } catch (error) {
     console.error(error);
     tampilStatus("Gagal menghapus: " + error.message, true);
@@ -512,6 +709,7 @@ $("formTransaksi").addEventListener("submit", async e => {
     tampilStatus("Masukkan nominal yang benar.", true);
     return;
   }
+
   if (!tanggal || !kategori) {
     tampilStatus("Tanggal dan kategori wajib diisi.", true);
     return;
@@ -531,12 +729,37 @@ $("formTransaksi").addEventListener("submit", async e => {
   tampilStatus("Sedang menyimpan transaksi...");
 
   try {
-    await addDoc(transaksiRef(), data);
+    // Simpan transaksi ke Firebase.
+    const hasilFirebase = await addDoc(transaksiRef(), data);
+
     $("formTransaksi").reset();
     $("tanggal").value = tanggalHariIni();
     isiKategori();
+
     await muatData();
-    tampilStatus("Transaksi berhasil disimpan! 🌷");
+
+    // Simpan transaksi yang sama ke Spreadsheet.
+    try {
+      if (!spreadsheetUrl) {
+        throw new Error("Spreadsheet belum terhubung.");
+      }
+
+      await simpanKeSpreadsheet({
+        id: hasilFirebase.id,
+        ...data,
+        createdAt: new Date()
+      });
+
+      tampilStatus("Transaksi berhasil disimpan ke Firebase dan Spreadsheet! 🌷");
+    } catch (errorSheet) {
+      console.error("Sinkronisasi Spreadsheet gagal:", errorSheet);
+      tampilStatus(
+        "Transaksi tersimpan di Firebase, tetapi gagal masuk Spreadsheet: " +
+        errorSheet.message,
+        true
+      );
+    }
+
   } catch (error) {
     console.error(error);
     tampilStatus("Gagal menyimpan: " + error.message, true);
